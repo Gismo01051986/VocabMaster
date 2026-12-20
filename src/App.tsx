@@ -144,6 +144,18 @@ export default function App() {
 const [photo, setPhoto] = useState<File | null>(null)
 const [recognizedText, setRecognizedText] = useState('')
 const [ocrLoading, setOcrLoading] = useState(false)
+    const [importedWords, setImportedWords] = useState<
+  Array<{
+    id: string
+    english: string
+    german: string
+    uncertain: boolean
+  }>
+>([])
+
+const [importUnitId, setImportUnitId] = useState('')
+const [newUnitName, setNewUnitName] = useState('')
+const [showImportModal, setShowImportModal] = useState(false)
   useEffect(() => {
     Promise.all([
       getAll<Book>('books'),
