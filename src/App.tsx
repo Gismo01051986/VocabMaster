@@ -900,11 +900,57 @@ const [showImportModal, setShowImportModal] = useState(false)
             throw new Error('Texterkennung konnte nicht geladen werden.')
           }
 
-          const result = await tesseract.recognize(file, 'eng+deu')
-          setRecognizedText(result.data.text)
-console.log('Erkannte Wörter mit Positionen:', result.data.words)
+          
+const result = await tesseract.recognize(file, 'eng+deu')
+
+setRecognizedText(result.data.text)
+
+// Wörter anhand ihrer vertikalen Position gruppieren
+const words = result.data.words
+  .filter(word => word.text.trim() && word.confidence >= 35)
+  .sort((a, b) => {
+    const yDifference = a.bbox.y0 - b.bbox.y0
+    return Math.abs(yDifference) > 12
+      ? yDifference
+      : a.bbox.x0 - b.bbox.x0
+  })
+
+const rows: typeof words[] = []
+
+for (const word of words) {
+  const centerY = (word.bbox.y0 + word.bbox.y1) / 2
+
+  let row = rows.find(existing => {
+    const rowCenter =
+      existing.reduce(
+        (sum, item) =>
+          sum + (item.bbox.y0 + item.bbox.y1) / 2,
+        0
+      ) / existing.length
+
+    return Math.abs(rowCenter - centerY) < 15
+  })
+
+  if (!row) {
+    row = []
+    rows.push(row)
+  }
+
+  row.push(word)
+}
+
+const detectedRows = rows.map(row =>
+  row
+    .sort((a, b) => a.bbox.x0 - b.bbox.x0)
+    .map(word => word.text)
+    .join(' ')
+)
+
+console.log('Erkannte Zeilen:', detectedRows)
+
 setImportedWords([])
 setShowImportModal(true)
+
         } catch (error) {
           console.error(error)
           setNotice('Texterkennung fehlgeschlagen. Bitte erneut versuchen.')
