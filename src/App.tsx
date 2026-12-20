@@ -878,7 +878,21 @@ const [showImportModal, setShowImportModal] = useState(false)
                 recognize: (
                   image: File,
                   languages: string
-                ) => Promise<{ data: { text: string } }>
+                ) => Promise<{
+  data: {
+    text: string
+    words: Array<{
+      text: string
+      confidence: number
+      bbox: {
+        x0: number
+        y0: number
+        x1: number
+        y1: number
+      }
+    }>
+  }
+}>
               }
             }
           ).Tesseract
