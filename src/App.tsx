@@ -532,6 +532,11 @@ const [showImportModal, setShowImportModal] = useState(false)
             <small>Englisch lernen. Schritt für Schritt.</small>
           </div>
         </div>
+        {installPrompt && (
+  <button className="unit" onClick={installApp}>
+    App installieren
+  </button>
+)}
         <span className="offline"><span/> Offline-Speicherung</span>
       </header>
 
