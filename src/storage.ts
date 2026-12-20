@@ -1,21 +1,37 @@
+
 import { openDB } from 'idb'
 import type { Book, Unit, Vocabulary } from './types'
 
-const dbPromise = openDB('vocabmaster-db', 1, {
-  upgrade(db) {
-    db.createObjectStore('books', { keyPath: 'id' })
-    db.createObjectStore('units', { keyPath: 'id' })
-    db.createObjectStore('vocabulary', { keyPath: 'id' })
+const dbPromise = openDB('vocabmaster-db', 2, {
+  upgrade(db, oldVersion) {
+    if (oldVersion < 1) {
+      db.createObjectStore('books', { keyPath: 'id' })
+      db.createObjectStore('units', { keyPath: 'id' })
+      db.createObjectStore('vocabulary', { keyPath: 'id' })
+    }
+
+    if (oldVersion < 2) {
+      db.createObjectStore('progress', { keyPath: 'id' })
+    }
   }
 })
 
 export async function getAll<T>(store: string): Promise<T[]> {
   return (await dbPromise).getAll(store) as Promise<T[]>
 }
+
 export async function saveItem<T extends {id: string}>(store: string, item: T) {
   return (await dbPromise).put(store, item)
 }
+
 export async function removeItem(store: string, id: string) {
   return (await dbPromise).delete(store, id)
 }
+
+export async function getProgress() {
+  const db = await dbPromise
+  return await db.get('progress', 'main') as
+    { id: string; xp: number } | undefined
+}
+
 export type { Book, Unit, Vocabulary }
