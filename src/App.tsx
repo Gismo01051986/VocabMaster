@@ -966,6 +966,131 @@ setShowImportModal(true)
           </div>
         )}
       </section>
+      {showImportModal && (
+  <div className="import-overlay">
+    <div className="import-modal">
+      <div className="section-heading">
+        <h2>Erkannte Vokabeln</h2>
+        <button
+          className="unit"
+          onClick={() => setShowImportModal(false)}
+        >
+          Schließen
+        </button>
+      </div>
+
+      <p className="helper">
+        Überprüfe die erkannten Wörter und korrigiere sie bei Bedarf.
+      </p>
+
+      <label>
+        Ziel-Unit auswählen
+        <select
+          value={importUnitId}
+          onChange={e => setImportUnitId(e.target.value)}
+        >
+          {units.map(unit => (
+            <option key={unit.id} value={unit.id}>
+              {unit.name}
+            </option>
+          ))}
+        </select>
+      </label>
+
+      {importedWords.map(word => (
+        <div
+          key={word.id}
+          className="import-word-row"
+          style={{
+            background: word.uncertain ? '#fff3cd' : '#e5f7ec',
+            padding: '10px',
+            marginTop: '10px',
+            borderRadius: '10px'
+          }}
+        >
+          <input
+            value={word.english}
+            placeholder="Englisch"
+            onChange={e =>
+              setImportedWords(current =>
+                current.map(item =>
+                  item.id === word.id
+                    ? { ...item, english: e.target.value }
+                    : item
+                )
+              )
+            }
+          />
+
+          <input
+            value={word.german}
+            placeholder="Deutsch"
+            onChange={e =>
+              setImportedWords(current =>
+                current.map(item =>
+                  item.id === word.id
+                    ? { ...item, german: e.target.value }
+                    : item
+                )
+              )
+            }
+          />
+
+          <button
+            className="unit"
+            onClick={() =>
+              setImportedWords(current =>
+                current.filter(item => item.id !== word.id)
+              )
+            }
+          >
+            Löschen
+          </button>
+        </div>
+      ))}
+
+      <button
+        className="primary"
+        style={{ width: '100%', marginTop: '16px' }}
+        disabled={!importedWords.some(
+          word => word.english.trim() && word.german.trim()
+        ) || !importUnitId}
+        onClick={async () => {
+          const targetUnit = units.find(
+            unit => unit.id === importUnitId
+          )
+
+          if (!targetUnit) return
+
+          const validWords = importedWords.filter(
+            word => word.english.trim() && word.german.trim()
+          )
+
+          const newWords = validWords.map(word => ({
+            id: makeId(),
+            english: word.english.trim(),
+            german: word.german.trim(),
+            bookId: targetUnit.bookId,
+            unitId: targetUnit.id,
+            createdAt: Date.now()
+          }))
+
+          for (const word of newWords) {
+            await saveItem('vocabulary', word)
+          }
+
+          setWords(current => [...current, ...newWords])
+          setSelectedUnit(targetUnit.id)
+          setShowImportModal(false)
+          setImportedWords([])
+          setNotice(`${newWords.length} Vokabeln importiert.`)
+        }}
+      >
+        Alle Vokabeln übernehmen
+      </button>
+    </div>
+  </div>
+)}
 
       <footer>VocabMaster · Deine persönliche Lernhilfe</footer>
     </main>
