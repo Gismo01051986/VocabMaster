@@ -3,7 +3,8 @@ import { useEffect, useMemo, useState } from 'react'
 import {
   BookOpen, Camera, CheckCircle2, GraduationCap,
   Plus, Search, Sparkles, RotateCw,
-  ChevronLeft, ChevronRight, ClipboardCheck, Trophy, Zap
+  ChevronLeft, ChevronRight, ClipboardCheck,
+  Trophy, Zap, Star, Flame, Award, Crown
 } from 'lucide-react'
 import { getAll, saveItem, getProgress } from './storage'
 import type { Book, Unit, Vocabulary } from './types'
@@ -14,6 +15,30 @@ const shuffle = <T,>(items: T[]) =>
 
 type Direction = 'en-de' | 'de-en'
 type TestMode = 'choice' | 'typing'
+
+type Achievement = {
+  id: string
+  title: string
+  description: string
+  icon: string
+  unlocked: boolean
+}
+
+const achievementDefinitions = [
+  { id: 'first', title: 'Erster Schritt', description: 'Eine richtige Antwort', icon: 'star' },
+  { id: 'xp100', title: 'XP-Sammler', description: '100 XP gesammelt', icon: 'zap' },
+  { id: 'correct10', title: 'Fleißig gelernt', description: '10 richtige Antworten', icon: 'flame' },
+  { id: 'correct50', title: 'Wortmeister', description: '50 richtige Antworten', icon: 'award' },
+  { id: 'level5', title: 'Level 5', description: 'Level 5 erreicht', icon: 'crown' }
+]
+
+const achievementIcons = {
+  star: Star,
+  zap: Zap,
+  flame: Flame,
+  award: Award,
+  crown: Crown
+}
 
 export default function App() {
   const [books, setBooks] = useState<Book[]>([])
@@ -40,6 +65,9 @@ export default function App() {
   const [testCorrect, setTestCorrect] = useState(0)
 
   const [xp, setXp] = useState(0)
+  const [correctAnswers, setCorrectAnswers] = useState(0)
+  const [unlockedIds, setUnlockedIds] = useState<string[]>([])
+  const [achievementNotice, setAchievementNotice] = useState('')
   const [progressLoaded, setProgressLoaded] = useState(false)
 
   useEffect(() => {
@@ -47,8 +75,9 @@ export default function App() {
       getAll<Book>('books'),
       getAll<Unit>('units'),
       getAll<Vocabulary>('vocabulary'),
-      getProgress()
-    ]).then(([b, u, v, progress]) => {
+      getProgress(),
+      getAll<Achievement>('achievements')
+    ]).then(([b, u, v, progress, savedAchievements]) => {
       if (!b.length) {
         const book = { id: makeId(), name: 'Englisch – Schulbuch' }
         const unit = { id: makeId(), name: 'Unit 1', bookId: book.id }
@@ -60,8 +89,15 @@ export default function App() {
         setBooks(b)
         setUnits(u)
       }
+
+      const savedXp = progress?.xp ?? 0
+      const savedCorrect = progress?.correctAnswers ?? 0
+      const savedIds = savedAchievements.map(item => item.id)
+
       setWords(v)
-      setXp(progress?.xp ?? 0)
+      setXp(savedXp)
+      setCorrectAnswers(savedCorrect)
+      setUnlockedIds(savedIds)
       setProgressLoaded(true)
     }).catch(error => {
       console.error('Fehler beim Laden:', error)
@@ -71,7 +107,6 @@ export default function App() {
 
   const level = Math.floor(xp / 100) + 1
   const levelXp = xp % 100
-  const progressPercent = levelXp
 
   const activeUnit = units.find(u => u.id === selectedUnit) || units[0]
 
@@ -84,6 +119,50 @@ export default function App() {
     unitWords.filter(w =>
       `${w.english} ${w.german}`.toLowerCase().includes(search.toLowerCase())
     ), [unitWords, search])
+
+  const achievements = achievementDefinitions.map(item => ({
+    ...item,
+    unlocked: unlockedIds.includes(item.id)
+  }))
+
+  async function checkAchievements(newXp: number, newCorrect: number) {
+    const newLevel = Math.floor(newXp / 100) + 1
+
+    const conditions: Record<string, boolean> = {
+      first: newCorrect >= 1,
+      xp100: newXp >= 100,
+      correct10: newCorrect >= 10,
+      correct50: newCorrect >= 50,
+      level5: newLevel >= 5
+    }
+
+    const newlyUnlocked = achievementDefinitions.filter(item =>
+      conditions[item.id] && !unlockedIds.includes(item.id)
+    )
+
+    if (!newlyUnlocked.length) return
+
+    const updatedIds = [
+      ...unlockedIds,
+      ...newlyUnlocked.map(item => item.id)
+    ]
+
+    setUnlockedIds(updatedIds)
+
+    await Promise.all(newlyUnlocked.map(item =>
+      saveItem('achievements', {
+        id: item.id,
+        title: item.title,
+        description: item.description,
+        icon: item.icon,
+        unlocked: true
+      })
+    ))
+
+    setAchievementNotice(
+      `🏆 Erfolg freigeschaltet: ${newlyUnlocked.map(item => item.title).join(', ')}!`
+    )
+  }
 
   async function addWord() {
     if (!english.trim() || !german.trim() || !activeUnit) return
@@ -166,7 +245,7 @@ export default function App() {
     return shuffle([correctAnswer, ...wrongAnswers])
   }, [testCard, testMode, unitWords, testDirection, correctAnswer])
 
-  function checkAnswer(answer: string) {
+  async function checkAnswer(answer: string) {
     if (!testCard || testAnswered) return
 
     const normalize = (value: string) =>
@@ -182,8 +261,18 @@ export default function App() {
       setTestFeedback('Richtig! +10 XP! Sehr gut!')
 
       const newXp = xp + 10
+      const newCorrect = correctAnswers + 1
+
       setXp(newXp)
-      saveItem('progress', { id: 'main', xp: newXp })
+      setCorrectAnswers(newCorrect)
+
+      await saveItem('progress', {
+        id: 'main',
+        xp: newXp,
+        correctAnswers: newCorrect
+      })
+
+      await checkAchievements(newXp, newCorrect)
     } else {
       setTestFeedback(`Noch nicht richtig. Richtig ist: ${correctAnswer}`)
 
@@ -256,12 +345,55 @@ export default function App() {
           <div className="xp-total"><Zap size={18}/> {xp} XP</div>
         </div>
         <div className="xp-track">
-          <div className="xp-fill" style={{ width: `${progressPercent}%` }}/>
+          <div className="xp-fill" style={{ width: `${levelXp}%` }}/>
         </div>
         <p className="helper">
           {progressLoaded
             ? `${levelXp} von 100 XP bis Level ${level + 1}`
             : 'Lade deinen Lernfortschritt...'}
+        </p>
+      </section>
+
+      {achievementNotice && (
+        <section className="panel success">
+          <strong>{achievementNotice}</strong>
+          <button className="unit" onClick={() => setAchievementNotice('')}>
+            Schließen
+          </button>
+        </section>
+      )}
+
+      <section className="panel">
+        <div className="section-heading">
+          <div>
+            <p className="eyebrow">DEINE ERFOLGE</p>
+            <h2><Trophy size={21}/> Trophäensammlung</h2>
+          </div>
+          <span className="count">
+            {unlockedIds.length} / {achievementDefinitions.length}
+          </span>
+        </div>
+
+        <div className="achievement-grid">
+          {achievements.map(item => {
+            const Icon = achievementIcons[item.icon as keyof typeof achievementIcons]
+            return (
+              <div
+                className={item.unlocked ? 'achievement unlocked' : 'achievement locked'}
+                key={item.id}
+              >
+                <div className="achievement-icon">
+                  <Icon size={25}/>
+                </div>
+                <strong>{item.title}</strong>
+                <span>{item.description}</span>
+                <small>{item.unlocked ? 'Freigeschaltet ✓' : 'Noch gesperrt'}</small>
+              </div>
+            )
+          })}
+        </div>
+        <p className="helper">
+          Richtige Antworten: {correctAnswers}
         </p>
       </section>
 
@@ -329,18 +461,10 @@ export default function App() {
           <>
             <p>Wähle die Richtung. Die Karten erscheinen in zufälliger Reihenfolge.</p>
             <div className="unit-row">
-              <button
-                className="primary"
-                onClick={() => startStudy('en-de')}
-                disabled={!unitWords.length}
-              >
+              <button className="primary" onClick={() => startStudy('en-de')} disabled={!unitWords.length}>
                 Englisch → Deutsch
               </button>
-              <button
-                className="primary"
-                onClick={() => startStudy('de-en')}
-                disabled={!unitWords.length}
-              >
+              <button className="primary" onClick={() => startStudy('de-en')} disabled={!unitWords.length}>
                 Deutsch → Englisch
               </button>
             </div>
@@ -352,9 +476,7 @@ export default function App() {
           </>
         ) : currentCard ? (
           <div className="study-area">
-            <p className="helper">
-              Karte {studyIndex + 1} von {studyQueue.length}
-            </p>
+            <p className="helper">Karte {studyIndex + 1} von {studyQueue.length}</p>
             <div className="word" style={{ minHeight: '130px', display: 'flex', flexDirection: 'column', justifyContent: 'center', alignItems: 'center', gap: '14px', textAlign: 'center', padding: '24px' }}>
               <strong style={{ fontSize: '1.7rem' }}>
                 {flipped
