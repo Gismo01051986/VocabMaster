@@ -13,6 +13,11 @@ import type { Book, Unit, Vocabulary } from './types'
 
 const makeId = () => crypto.randomUUID()
 
+type BeforeInstallPromptEvent = Event & {
+  prompt: () => Promise<void>
+  userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>
+}
+
 const shuffle = <T,>(items: T[]) =>
   [...items].sort(() => Math.random() - 0.5)
 
@@ -110,6 +115,33 @@ function createWeeklyProgress(): WeeklyProgress {
 }
 
 export default function App() {
+  const [installPrompt, setInstallPrompt] =
+  useState<BeforeInstallPromptEvent | null>(null)
+
+useEffect(() => {
+  const handleInstall = (event: Event) => {
+    event.preventDefault()
+    setInstallPrompt(event as BeforeInstallPromptEvent)
+  }
+
+  window.addEventListener('beforeinstallprompt', handleInstall)
+
+  return () => {
+    window.removeEventListener('beforeinstallprompt', handleInstall)
+  }
+}, [])
+  
+async function installApp() {
+  if (!installPrompt) return
+
+  await installPrompt.prompt()
+  const result = await installPrompt.userChoice
+
+  if (result.outcome === 'accepted') {
+    setInstallPrompt(null)
+   }
+  }
+  
   const [books, setBooks] = useState<Book[]>([])
   const [units, setUnits] = useState<Unit[]>([])
   const [words, setWords] = useState<Vocabulary[]>([])
