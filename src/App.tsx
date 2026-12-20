@@ -291,6 +291,12 @@ const [showImportModal, setShowImportModal] = useState(false)
     setNotice('Vokabel gespeichert.')
     setTimeout(() => setNotice(''), 2500)
   }
+    function openImportModal() {
+  setImportedWords([])
+  setNewUnitName('')
+  setImportUnitId(activeUnit?.id || units[0]?.id || '')
+  setShowImportModal(true)
+    }
 
   function startStudy(newDirection: Direction) {
     setStudyQueue(shuffle(unitWords))
