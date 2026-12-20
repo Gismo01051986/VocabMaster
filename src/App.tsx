@@ -1006,7 +1006,7 @@ setShowImportModal(true)
   <div className="import-overlay">
     <div className="import-modal">
       <div className="section-heading">
-        <h2>TEST – Pop-up funktioniert!</h2>
+        <h2>Erkannte Vokabeln</h2>
         <button
           className="unit"
           onClick={() => setShowImportModal(false)}
