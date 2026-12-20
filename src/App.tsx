@@ -903,6 +903,9 @@ const [showImportModal, setShowImportModal] = useState(false)
 
           const result = await tesseract.recognize(file, 'eng+deu')
           setRecognizedText(result.data.text)
+console.log('Erkannte Wörter mit Positionen:', result.data.words)
+setImportedWords([])
+setShowImportModal(true)
         } catch (error) {
           console.error(error)
           setNotice('Texterkennung fehlgeschlagen. Bitte erneut versuchen.')
