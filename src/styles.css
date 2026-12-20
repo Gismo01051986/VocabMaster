@@ -580,3 +580,56 @@ footer {
     padding: 16px;
   }
 }
+
+.weekly-goals {
+  display: grid;
+  gap: 18px;
+  margin-top: 20px;
+}
+
+.weekly-goal {
+  padding: 16px;
+  border: 1px solid rgba(120, 130, 160, .18);
+  border-radius: 16px;
+  background: rgba(255, 255, 255, .72);
+}
+
+.weekly-goal-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.weekly-goal-heading > div {
+  display: grid;
+  gap: 5px;
+}
+
+.weekly-goal-heading strong {
+  color: #252b45;
+}
+
+.weekly-goal-heading span:not(.weekly-reward) {
+  color: #687086;
+  font-size: .9rem;
+}
+
+.weekly-reward {
+  color: #6d54d8;
+  font-size: .85rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.weekly-goal .helper {
+  margin: 7px 0 0;
+}
+
+@media (max-width: 520px) {
+  .weekly-goal-heading {
+    flex-direction: column;
+  }
+}
+
