@@ -2,7 +2,7 @@
 import { openDB } from 'idb'
 import type { Book, Unit, Vocabulary } from './types'
 
-const dbPromise = openDB('vocabmaster-db', 2, {
+const dbPromise = openDB('vocabmaster-db', 3, {
   upgrade(db, oldVersion) {
     if (oldVersion < 1) {
       db.createObjectStore('books', { keyPath: 'id' })
@@ -12,6 +12,10 @@ const dbPromise = openDB('vocabmaster-db', 2, {
 
     if (oldVersion < 2) {
       db.createObjectStore('progress', { keyPath: 'id' })
+    }
+
+    if (oldVersion < 3) {
+      db.createObjectStore('achievements', { keyPath: 'id' })
     }
   }
 })
@@ -31,7 +35,7 @@ export async function removeItem(store: string, id: string) {
 export async function getProgress() {
   const db = await dbPromise
   return await db.get('progress', 'main') as
-    { id: string; xp: number } | undefined
+    { id: string; xp: number; correctAnswers?: number } | undefined
 }
 
 export type { Book, Unit, Vocabulary }
