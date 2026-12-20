@@ -4,12 +4,15 @@ import {
   BookOpen, Camera, CheckCircle2, GraduationCap,
   Plus, Search, Sparkles, RotateCw,
   ChevronLeft, ChevronRight, ClipboardCheck,
-  Trophy, Zap, Star, Flame, Award, Crown
+  Trophy, Zap, Star, Flame, Award, Crown, CalendarDays
 } from 'lucide-react'
-import { getAll, saveItem, getProgress } from './storage'
+import {
+  getAll, saveItem, getProgress, getWeeklyProgress
+} from './storage'
 import type { Book, Unit, Vocabulary } from './types'
 
 const makeId = () => crypto.randomUUID()
+
 const shuffle = <T,>(items: T[]) =>
   [...items].sort(() => Math.random() - 0.5)
 
@@ -22,6 +25,17 @@ type Achievement = {
   description: string
   icon: string
   unlocked: boolean
+}
+
+type WeeklyProgress = {
+  id: string
+  weekId: string
+  correctAnswers: number
+  studyDays: string[]
+  weeklyXp: number
+  difficultWordIds: string[]
+  difficultCorrectIds: string[]
+  completedGoals: string[]
 }
 
 const achievementDefinitions = [
@@ -38,6 +52,61 @@ const achievementIcons = {
   flame: Flame,
   award: Award,
   crown: Crown
+}
+
+const weeklyGoals = [
+  {
+    id: 'answers',
+    title: 'Wochenziel',
+    description: '30 richtige Antworten',
+    target: 30,
+    reward: 50
+  },
+  {
+    id: 'days',
+    title: 'Lernserie',
+    description: 'An 3 verschiedenen Tagen lernen',
+    target: 3,
+    reward: 50
+  },
+  {
+    id: 'difficult',
+    title: 'Wochen-Challenge',
+    description: '10 schwierige Wörter richtig lösen',
+    target: 10,
+    reward: 50
+  }
+]
+
+function getLocalDateKey(date = new Date()) {
+  const year = date.getFullYear()
+  const month = String(date.getMonth() + 1).padStart(2, '0')
+  const day = String(date.getDate()).padStart(2, '0')
+  return `${year}-${month}-${day}`
+}
+
+function getWeekId(date = new Date()) {
+  const monday = new Date(date)
+  monday.setHours(0, 0, 0, 0)
+
+  const weekday = monday.getDay()
+  const daysSinceMonday = (weekday + 6) % 7
+  monday.setDate(monday.getDate() - daysSinceMonday)
+
+  return getLocalDateKey(monday)
+}
+
+function createWeeklyProgress(): WeeklyProgress {
+  return {
+    id: 'main',
+    weekId: getWeekId(),
+    correctAnswers: 0,
+    studyDays: [],
+    weeklyXp: 0,
+    difficultWordIds: [],
+    difficultCorrectIds: [],
+    completedGoals: []
+  }
 }
 
 export default function App() {
@@ -70,14 +139,17 @@ export default function App() {
   const [achievementNotice, setAchievementNotice] = useState('')
   const [progressLoaded, setProgressLoaded] = useState(false)
 
+  const [weekly, setWeekly] = useState<WeeklyProgress>(createWeeklyProgress)
+
   useEffect(() => {
     Promise.all([
       getAll<Book>('books'),
       getAll<Unit>('units'),
       getAll<Vocabulary>('vocabulary'),
       getProgress(),
-      getAll<Achievement>('achievements')
-    ]).then(([b, u, v, progress, savedAchievements]) => {
+      getAll<Achievement>('achievements'),
+      getWeeklyProgress()
+    ]).then(([b, u, v, progress, savedAchievements, savedWeekly]) => {
       if (!b.length) {
         const book = { id: makeId(), name: 'Englisch – Schulbuch' }
         const unit = { id: makeId(), name: 'Unit 1', bookId: book.id }
@@ -98,6 +170,21 @@ export default function App() {
       setXp(savedXp)
       setCorrectAnswers(savedCorrect)
       setUnlockedIds(savedIds)
+
+      const storedWeekly = savedWeekly as unknown as WeeklyProgress | undefined
+      let currentWeekly: WeeklyProgress
+
+      if (storedWeekly?.weekId === getWeekId()) {
+        currentWeekly = {
+          ...createWeeklyProgress(),
+          ...storedWeekly
+        }
+      } else {
+        currentWeekly = createWeeklyProgress()
+        saveItem('weeklyProgress', currentWeekly)
+      }
+
+      setWeekly(currentWeekly)
       setProgressLoaded(true)
     }).catch(error => {
       console.error('Fehler beim Laden:', error)
@@ -124,6 +211,12 @@ export default function App() {
     ...item,
     unlocked: unlockedIds.includes(item.id)
   }))
+
+  const weeklyGoalValues: Record<string, number> = {
+    answers: weekly.correctAnswers,
+    days: weekly.studyDays.length,
+    difficult: weekly.difficultCorrectIds.length
+  }
 
   async function checkAchievements(newXp: number, newCorrect: number) {
     const newLevel = Math.floor(newXp / 100) + 1
@@ -246,7 +339,7 @@ export default function App() {
   }, [testCard, testMode, unitWords, testDirection, correctAnswer])
 
   async function checkAnswer(answer: string) {
-    if (!testCard || testAnswered) return
+    if (!testCard || testAnswered || !progressLoaded) return
 
     const normalize = (value: string) =>
       value.trim().toLocaleLowerCase()
@@ -256,25 +349,25 @@ export default function App() {
     setTestAnswer(answer)
     setTestAnswered(true)
 
-    if (isCorrect) {
-      setTestCorrect(value => value + 1)
-      setTestFeedback('Richtig! +10 XP! Sehr gut!')
+    const today = getLocalDateKey()
+    const updatedWeekly: WeeklyProgress = {
+      ...weekly,
+      weekId: getWeekId(),
+      studyDays: [...weekly.studyDays],
+      difficultWordIds: [...weekly.difficultWordIds],
+      difficultCorrectIds: [...weekly.difficultCorrectIds],
+      completedGoals: [...weekly.completedGoals]
+    }
 
-      const newXp = xp + 10
-      const newCorrect = correctAnswers + 1
-
-      setXp(newXp)
-      setCorrectAnswers(newCorrect)
-
-      await saveItem('progress', {
-        id: 'main',
-        xp: newXp,
-        correctAnswers: newCorrect
-      })
-
-      await checkAchievements(newXp, newCorrect)
-    } else {
+    if (!isCorrect) {
       setTestFeedback(`Noch nicht richtig. Richtig ist: ${correctAnswer}`)
+
+      if (!updatedWeekly.difficultWordIds.includes(testCard.id)) {
+        updatedWeekly.difficultWordIds.push(testCard.id)
+      }
+
+      setWeekly(updatedWeekly)
+      await saveItem('weeklyProgress', updatedWeekly)
 
       setTestQueue(current => {
         const alreadyWaiting = current
@@ -283,6 +376,71 @@ export default function App() {
 
         return alreadyWaiting ? current : [...current, testCard]
       })
+
+      return
+    }
+
+    setTestCorrect(value => value + 1)
+    updatedWeekly.correctAnswers += 1
+
+    if (!updatedWeekly.studyDays.includes(today)) {
+      updatedWeekly.studyDays.push(today)
+    }
+
+    if (
+      updatedWeekly.difficultWordIds.includes(testCard.id) &&
+      !updatedWeekly.difficultCorrectIds.includes(testCard.id)
+    ) {
+      updatedWeekly.difficultCorrectIds.push(testCard.id)
+    }
+
+    let bonusXp = 0
+    const newlyCompleted: string[] = []
+
+    for (const goal of weeklyGoals) {
+      const currentValue =
+        goal.id === 'answers'
+          ? updatedWeekly.correctAnswers
+          : goal.id === 'days'
+            ? updatedWeekly.studyDays.length
+            : updatedWeekly.difficultCorrectIds.length
+
+      if (
+        currentValue >= goal.target &&
+        !updatedWeekly.completedGoals.includes(goal.id)
+      ) {
+        updatedWeekly.completedGoals.push(goal.id)
+        newlyCompleted.push(goal.title)
+        bonusXp += goal.reward
+      }
+    }
+
+    updatedWeekly.weeklyXp += bonusXp
+
+    const newXp = xp + 10 + bonusXp
+    const newCorrect = correctAnswers + 1
+
+    setXp(newXp)
+    setCorrectAnswers(newCorrect)
+    setWeekly(updatedWeekly)
+
+    await Promise.all([
+      saveItem('progress', {
+        id: 'main',
+        xp: newXp,
+        correctAnswers: newCorrect
+      }),
+      saveItem('weeklyProgress', updatedWeekly)
+    ])
+
+    await checkAchievements(newXp, newCorrect)
+
+    if (bonusXp > 0) {
+      setTestFeedback(
+        `Richtig! +10 XP und +${bonusXp} Bonus-XP! Wochenziel erreicht: ${newlyCompleted.join(', ')}!`
+      )
+    } else {
+      setTestFeedback('Richtig! +10 XP! Sehr gut!')
     }
   }
 
@@ -354,6 +512,50 @@ export default function App() {
         </p>
       </section>
 
+      <section className="panel weekly-panel">
+        <div className="section-heading">
+          <div>
+            <p className="eyebrow">DEINE WOCHENCHALLENGES</p>
+            <h2><CalendarDays size={22}/> Diese Woche</h2>
+          </div>
+          <div className="xp-total">
+            <Zap size={17}/> {weekly.weeklyXp} Bonus-XP
+          </div>
+        </div>
+
+        <p className="helper">
+          Neue Ziele gibt es jeden Montag. Deine dauerhaften Erfolge bleiben erhalten.
+        </p>
+
+        <div className="weekly-goals">
+          {weeklyGoals.map(goal => {
+            const value = weeklyGoalValues[goal.id] ?? 0
+            const completed = weekly.completedGoals.includes(goal.id)
+            const percentage = Math.min(100, (value / goal.target) * 100)
+
+            return (
+              <div className="weekly-goal" key={goal.id}>
+                <div className="weekly-goal-heading">
+                  <div>
+                    <strong>{goal.title}</strong>
+                    <span>{goal.description}</span>
+                  </div>
+                  <span className="weekly-reward">
+                    {completed ? 'Erreicht ✓' : `+${goal.reward} XP`}
+                  </span>
+                </div>
+                <div className="xp-track">
+                  <div className="xp-fill" style={{ width: `${percentage}%` }}/>
+                </div>
+                <p className="helper">
+                  {Math.min(value, goal.target)} / {goal.target}
+                </p>
+              </div>
+            )
+          })}
+        </div>
+      </section>
+
       {achievementNotice && (
         <section className="panel success">
           <strong>{achievementNotice}</strong>
@@ -393,7 +595,7 @@ export default function App() {
           })}
         </div>
         <p className="helper">
-          Richtige Antworten: {correctAnswers}
+          Richtige Antworten insgesamt: {correctAnswers}
         </p>
       </section>
 
