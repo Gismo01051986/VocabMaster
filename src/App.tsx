@@ -2,15 +2,18 @@
 import { useEffect, useMemo, useState } from 'react'
 import {
   BookOpen, Camera, CheckCircle2, GraduationCap,
-  Plus, Search, Sparkles, RotateCw, ArrowRight,
-  ChevronLeft, ChevronRight
+  Plus, Search, Sparkles, RotateCw,
+  ChevronLeft, ChevronRight, ClipboardCheck
 } from 'lucide-react'
 import { getAll, saveItem } from './storage'
 import type { Book, Unit, Vocabulary } from './types'
 
 const makeId = () => crypto.randomUUID()
+const shuffle = <T,>(items: T[]) =>
+  [...items].sort(() => Math.random() - 0.5)
 
 type Direction = 'en-de' | 'de-en'
+type TestMode = 'choice' | 'typing'
 
 export default function App() {
   const [books, setBooks] = useState<Book[]>([])
@@ -26,6 +29,15 @@ export default function App() {
   const [studyIndex, setStudyIndex] = useState(0)
   const [flipped, setFlipped] = useState(false)
   const [direction, setDirection] = useState<Direction>('en-de')
+
+  const [testQueue, setTestQueue] = useState<Vocabulary[]>([])
+  const [testIndex, setTestIndex] = useState(0)
+  const [testMode, setTestMode] = useState<TestMode | null>(null)
+  const [testDirection, setTestDirection] = useState<Direction>('en-de')
+  const [testAnswer, setTestAnswer] = useState('')
+  const [testFeedback, setTestFeedback] = useState('')
+  const [testAnswered, setTestAnswered] = useState(false)
+  const [testCorrect, setTestCorrect] = useState(0)
 
   useEffect(() => {
     Promise.all([
@@ -81,8 +93,7 @@ export default function App() {
   }
 
   function startStudy(newDirection: Direction) {
-    const shuffled = [...unitWords].sort(() => Math.random() - 0.5)
-    setStudyQueue(shuffled)
+    setStudyQueue(shuffle(unitWords))
     setStudyIndex(0)
     setFlipped(false)
     setDirection(newDirection)
@@ -106,7 +117,93 @@ export default function App() {
     }
   }
 
+  function startTest(mode: TestMode, newDirection: Direction) {
+    setTestQueue(shuffle(unitWords))
+    setTestIndex(0)
+    setTestMode(mode)
+    setTestDirection(newDirection)
+    setTestAnswer('')
+    setTestFeedback('')
+    setTestAnswered(false)
+    setTestCorrect(0)
+  }
+
   const currentCard = studyQueue[studyIndex]
+  const testCard = testQueue[testIndex]
+
+  const correctAnswer = testCard
+    ? testDirection === 'en-de' ? testCard.german : testCard.english
+    : ''
+
+  const question = testCard
+    ? testDirection === 'en-de' ? testCard.english : testCard.german
+    : ''
+
+  const choiceOptions = useMemo(() => {
+    if (!testCard || testMode !== 'choice') return []
+
+    const translations = unitWords.map(word =>
+      testDirection === 'en-de' ? word.german : word.english
+    )
+    const uniqueAnswers = [...new Set(translations)]
+    const wrongAnswers = shuffle(
+      uniqueAnswers.filter(answer => answer !== correctAnswer)
+    ).slice(0, 3)
+
+    return shuffle([correctAnswer, ...wrongAnswers])
+  }, [testCard, testMode, unitWords, testDirection, correctAnswer])
+
+  function checkAnswer(answer: string) {
+    if (!testCard || testAnswered) return
+
+    const normalize = (value: string) =>
+      value.trim().toLocaleLowerCase()
+
+    const isCorrect = normalize(answer) === normalize(correctAnswer)
+
+    setTestAnswer(answer)
+    setTestAnswered(true)
+
+    if (isCorrect) {
+      setTestCorrect(value => value + 1)
+      setTestFeedback('Richtig! Sehr gut!')
+    } else {
+      setTestFeedback(`Noch nicht richtig. Richtig ist: ${correctAnswer}`)
+
+      setTestQueue(current => {
+        const alreadyWaiting = current
+          .slice(testIndex + 1)
+          .some(word => word.id === testCard.id)
+
+        return alreadyWaiting ? current : [...current, testCard]
+      })
+    }
+  }
+
+  function nextTestQuestion() {
+    if (testIndex < testQueue.length - 1) {
+      setTestIndex(index => index + 1)
+      setTestAnswer('')
+      setTestFeedback('')
+      setTestAnswered(false)
+    } else {
+      setTestQueue([])
+      setTestIndex(0)
+      setTestMode(null)
+      setTestAnswer('')
+      setTestFeedback('')
+      setTestAnswered(false)
+    }
+  }
+
+  function stopTest() {
+    setTestQueue([])
+    setTestIndex(0)
+    setTestMode(null)
+    setTestAnswer('')
+    setTestFeedback('')
+    setTestAnswered(false)
+  }
 
   return (
     <main className="app-shell">
@@ -161,6 +258,7 @@ export default function App() {
             onClick={() => {
               setSelectedUnit('all')
               setStudyQueue([])
+              stopTest()
             }}
           >
             Alle Units
@@ -172,6 +270,7 @@ export default function App() {
               onClick={() => {
                 setSelectedUnit(unit.id)
                 setStudyQueue([])
+                stopTest()
               }}
             >
               {unit.name}
@@ -193,9 +292,7 @@ export default function App() {
 
         {!studyQueue.length ? (
           <>
-            <p>
-              Wähle die Richtung. Die Karten erscheinen in zufälliger Reihenfolge.
-            </p>
+            <p>Wähle die Richtung. Die Karten erscheinen in zufälliger Reihenfolge.</p>
             <div className="unit-row">
               <button
                 className="primary"
@@ -223,7 +320,6 @@ export default function App() {
             <p className="helper">
               Karte {studyIndex + 1} von {studyQueue.length}
             </p>
-
             <div
               className="word"
               style={{
@@ -246,7 +342,6 @@ export default function App() {
                 {flipped ? 'Übersetzung' : 'Versuche, die Übersetzung zu erinnern'}
               </span>
             </div>
-
             <button
               className="primary"
               style={{ width: '100%', marginTop: '14px' }}
@@ -255,7 +350,6 @@ export default function App() {
               <RotateCw size={18}/>
               {flipped ? 'Vorderseite anzeigen' : 'Übersetzung aufdecken'}
             </button>
-
             <div className="unit-row" style={{ marginTop: '14px' }}>
               <button
                 className="unit"
@@ -265,12 +359,165 @@ export default function App() {
                 <ChevronLeft size={18}/> Zurück
               </button>
               <button className="primary" onClick={nextCard}>
-                {studyIndex === studyQueue.length - 1
-                  ? 'Fertig'
-                  : 'Nächste Karte'}
+                {studyIndex === studyQueue.length - 1 ? 'Fertig' : 'Nächste Karte'}
                 <ChevronRight size={18}/>
               </button>
             </div>
+          </div>
+        ) : null}
+      </section>
+
+      <section className="panel">
+        <div className="section-heading">
+          <div>
+            <p className="eyebrow">LERNMODUS 2</p>
+            <h2><ClipboardCheck size={21}/> Vokabeltest</h2>
+          </div>
+        </div>
+
+        {!testMode ? (
+          <>
+            <p>
+              Teste dich selbst. Falsch beantwortete Wörter werden später
+              noch einmal abgefragt.
+            </p>
+            <p className="helper">Multiple Choice</p>
+            <div className="unit-row">
+              <button
+                className="primary"
+                disabled={unitWords.length < 2}
+                onClick={() => startTest('choice', 'en-de')}
+              >
+                Englisch → Deutsch
+              </button>
+              <button
+                className="primary"
+                disabled={unitWords.length < 2}
+                onClick={() => startTest('choice', 'de-en')}
+              >
+                Deutsch → Englisch
+              </button>
+            </div>
+            {unitWords.length < 2 && (
+              <p className="helper">
+                Für Multiple Choice brauchst du mindestens zwei Vokabeln
+                in der Auswahl.
+              </p>
+            )}
+            <div className="divider"/>
+            <p className="helper">Übersetzung eintippen</p>
+            <div className="unit-row">
+              <button
+                className="primary"
+                disabled={!unitWords.length}
+                onClick={() => startTest('typing', 'en-de')}
+              >
+                Englisch → Deutsch
+              </button>
+              <button
+                className="primary"
+                disabled={!unitWords.length}
+                onClick={() => startTest('typing', 'de-en')}
+              >
+                Deutsch → Englisch
+              </button>
+            </div>
+          </>
+        ) : testCard ? (
+          <div className="study-area">
+            <p className="helper">
+              Frage {testIndex + 1} von {testQueue.length}
+              {' · '}Richtig: {testCorrect}
+            </p>
+            <div
+              className="word"
+              style={{
+                minHeight: '110px',
+                display: 'flex',
+                flexDirection: 'column',
+                justifyContent: 'center',
+                alignItems: 'center',
+                gap: '10px',
+                textAlign: 'center',
+                padding: '24px'
+              }}
+            >
+              <span>{testDirection === 'en-de' ? 'Übersetze ins Deutsche' : 'Übersetze ins Englische'}</span>
+              <strong style={{ fontSize: '1.7rem' }}>{question}</strong>
+            </div>
+
+            {testMode === 'choice' ? (
+              <div className="unit-row" style={{ marginTop: '14px' }}>
+                {choiceOptions.map(option => (
+                  <button
+                    key={option}
+                    className="unit"
+                    disabled={testAnswered}
+                    onClick={() => checkAnswer(option)}
+                    style={{
+                      border: testAnswered && option === correctAnswer
+                        ? '2px solid #26945b'
+                        : testAnswered && option === testAnswer
+                          ? '2px solid #d65b5b'
+                          : undefined
+                    }}
+                  >
+                    {option}
+                  </button>
+                ))}
+              </div>
+            ) : (
+              <div style={{ marginTop: '14px' }}>
+                <input
+                  value={testAnswer}
+                  onChange={event => setTestAnswer(event.target.value)}
+                  onKeyDown={event => {
+                    if (event.key === 'Enter' && !testAnswered) {
+                      checkAnswer(testAnswer)
+                    }
+                  }}
+                  placeholder="Übersetzung eingeben..."
+                  disabled={testAnswered}
+                />
+                {!testAnswered && (
+                  <button
+                    className="primary"
+                    style={{ width: '100%', marginTop: '10px' }}
+                    disabled={!testAnswer.trim()}
+                    onClick={() => checkAnswer(testAnswer)}
+                  >
+                    Antwort prüfen
+                  </button>
+                )}
+              </div>
+            )}
+
+            {testFeedback && (
+              <p className={testAnswer.trim().toLocaleLowerCase() === correctAnswer.trim().toLocaleLowerCase() ? 'success' : 'helper'}>
+                {testFeedback}
+              </p>
+            )}
+
+            {testAnswered && (
+              <button
+                className="primary"
+                style={{ width: '100%', marginTop: '14px' }}
+                onClick={nextTestQuestion}
+              >
+                {testIndex === testQueue.length - 1
+                  ? 'Test beenden'
+                  : 'Nächste Frage'}
+                <ChevronRight size={18}/>
+              </button>
+            )}
+
+            <button
+              className="unit"
+              style={{ marginTop: '12px' }}
+              onClick={stopTest}
+            >
+              Test abbrechen
+            </button>
           </div>
         ) : null}
       </section>
