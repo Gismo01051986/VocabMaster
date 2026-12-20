@@ -965,16 +965,6 @@ setShowImportModal(true)
 
   {ocrLoading && <p>Texterkennung läuft ... bitte warten.</p>}
 
-  {recognizedText && (
-    <label>
-      Erkannter Text – bitte überprüfen
-      <textarea
-        value={recognizedText}
-        onChange={e => setRecognizedText(e.target.value)}
-        rows={10}
-      />
-    </label>
-  )}
 
   <p className="helper">
     Tipp: Fotografiere die Vokabelliste möglichst gerade und bei gutem Licht.
