@@ -861,7 +861,6 @@ const [showImportModal, setShowImportModal] = useState(false)
     <input
       type="file"
       accept="image/*"
-      capture="environment"
       onChange={async e => {
         const file = e.target.files?.[0]
         if (!file) return
