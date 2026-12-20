@@ -947,23 +947,87 @@ const detectedRows = rows.map(row =>
 )
 
 
+
 console.log('Erkannte Zeilen:', detectedRows)
 
-const parsedWords = detectedRows
-  .map(line => {
-    const parts = line.split(/\s{2,}/)
+const maxX = Math.max(...words.map(word => word.bbox.x1))
+const maxY = Math.max(...words.map(word => word.bbox.y1))
 
-    return {
-      id: makeId(),
-      english: parts[0]?.trim() || '',
-      german: parts[1]?.trim() || '',
-      uncertain: parts.length < 2
+const parsedWords: Array<{
+  id: string
+  english: string
+  german: string
+  uncertain: boolean
+}> = []
+
+function getCellText(
+  row: typeof words,
+  minX: number,
+  maxCellX: number
+) {
+  return row
+    .filter(word => {
+      const centerX = (word.bbox.x0 + word.bbox.x1) / 2
+      return centerX >= minX && centerX < maxCellX
+    })
+    .sort((a, b) => a.bbox.x0 - b.bbox.x0)
+    .map(word => word.text)
+    .join(' ')
+    .replace(/\[[^\]]*\]/g, '')
+    .trim()
+}
+
+for (const row of rows) {
+  const centerY =
+    row.reduce(
+      (sum, word) => sum + (word.bbox.y0 + word.bbox.y1) / 2,
+      0
+    ) / row.length
+
+  // Unterer Seitenbereich: Merkkästchen mit vier Spalten
+  if (centerY > maxY * 0.78) {
+    const leftEnglish = getCellText(row, 0, maxX * 0.35)
+    const leftGerman = getCellText(row, maxX * 0.35, maxX * 0.54)
+
+    const rightEnglish = getCellText(row, maxX * 0.54, maxX * 0.75)
+    const rightGerman = getCellText(row, maxX * 0.75, maxX + 1)
+
+    if (leftEnglish && leftGerman) {
+      parsedWords.push({
+        id: makeId(),
+        english: leftEnglish,
+        german: leftGerman,
+        uncertain: false
+      })
     }
-  })
-  .filter(word => word.english || word.german)
+
+    if (rightEnglish && rightGerman) {
+      parsedWords.push({
+        id: makeId(),
+        english: rightEnglish,
+        german: rightGerman,
+        uncertain: false
+      })
+    }
+  } else {
+    // Normale Vokabelliste: Englisch, Deutsch, Beispielsätze
+    const english = getCellText(row, 0, maxX * 0.37)
+    const german = getCellText(row, maxX * 0.37, maxX * 0.61)
+
+    if (english && german) {
+      parsedWords.push({
+        id: makeId(),
+        english,
+        german,
+        uncertain: false
+      })
+    }
+  }
+}
 
 setImportedWords(parsedWords)
 setShowImportModal(true)
+
 
 
         } catch (error) {
