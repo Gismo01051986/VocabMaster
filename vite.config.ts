@@ -3,6 +3,7 @@ import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
 
 export default defineConfig({
+  base: '/VocabMaster/',
   plugins: [
     react(),
     VitePWA({
@@ -15,7 +16,7 @@ export default defineConfig({
         theme_color: '#3157d5',
         background_color: '#f5f7fb',
         display: 'standalone',
-        start_url: '/',
+        start_url: '/VocabMaster/',
         icons: []
       }
     })
