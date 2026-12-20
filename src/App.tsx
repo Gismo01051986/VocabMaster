@@ -946,10 +946,25 @@ const detectedRows = rows.map(row =>
     .join(' ')
 )
 
+
 console.log('Erkannte Zeilen:', detectedRows)
 
-setImportedWords([])
+const parsedWords = detectedRows
+  .map(line => {
+    const parts = line.split(/\s{2,}/)
+
+    return {
+      id: makeId(),
+      english: parts[0]?.trim() || '',
+      german: parts[1]?.trim() || '',
+      uncertain: parts.length < 2
+    }
+  })
+  .filter(word => word.english || word.german)
+
+setImportedWords(parsedWords)
 setShowImportModal(true)
+
 
         } catch (error) {
           console.error(error)
