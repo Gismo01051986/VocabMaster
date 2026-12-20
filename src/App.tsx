@@ -140,7 +140,10 @@ export default function App() {
   const [progressLoaded, setProgressLoaded] = useState(false)
 
   const [weekly, setWeekly] = useState<WeeklyProgress>(createWeeklyProgress)
-
+    
+const [photo, setPhoto] = useState<File | null>(null)
+const [recognizedText, setRecognizedText] = useState('')
+const [ocrLoading, setOcrLoading] = useState(false)
   useEffect(() => {
     Promise.all([
       getAll<Book>('books'),
@@ -829,13 +832,75 @@ export default function App() {
           {notice && <p className="success"><CheckCircle2 size={16}/>{notice}</p>}
         </div>
 
-        <div className="panel photo-panel">
-          <div className="photo-icon"><Camera size={25}/></div>
-          <p className="eyebrow">SCHULBUCH-IMPORT</p>
-          <h2>Vokabelseite fotografieren</h2>
-          <p>Der Fotoimport mit Texterkennung wird als nächstes Modul ergänzt. Erkannte Wörter können vor dem Speichern überprüft werden.</p>
-          <span className="planned">In Planung</span>
-        </div>
+        
+<div className="panel photo-panel">
+  <div className="photo-icon"><Camera size={25}/></div>
+  <p className="eyebrow">SCHULBUCH-IMPORT</p>
+  <h2>Vokabelseite fotografieren</h2>
+
+  <label>
+    Foto auswählen
+    <input
+      type="file"
+      accept="image/*"
+      capture="environment"
+      onChange={async e => {
+        const file = e.target.files?.[0]
+        if (!file) return
+
+        setPhoto(file)
+        setRecognizedText('')
+        setOcrLoading(true)
+        setNotice('')
+
+        try {
+          const tesseract = (
+            window as Window & {
+              Tesseract?: {
+                recognize: (
+                  image: File,
+                  languages: string
+                ) => Promise<{ data: { text: string } }>
+              }
+            }
+          ).Tesseract
+
+          if (!tesseract) {
+            throw new Error('Texterkennung konnte nicht geladen werden.')
+          }
+
+          const result = await tesseract.recognize(file, 'eng+deu')
+          setRecognizedText(result.data.text)
+        } catch (error) {
+          console.error(error)
+          setNotice('Texterkennung fehlgeschlagen. Bitte erneut versuchen.')
+        } finally {
+          setOcrLoading(false)
+        }
+      }}
+    />
+  </label>
+
+  {photo && <p className="helper">Ausgewählt: {photo.name}</p>}
+
+  {ocrLoading && <p>Texterkennung läuft ... bitte warten.</p>}
+
+  {recognizedText && (
+    <label>
+      Erkannter Text – bitte überprüfen
+      <textarea
+        value={recognizedText}
+        onChange={e => setRecognizedText(e.target.value)}
+        rows={10}
+      />
+    </label>
+  )}
+
+  <p className="helper">
+    Tipp: Fotografiere die Vokabelliste möglichst gerade und bei gutem Licht.
+  </p>
+</div>
+
       </section>
 
       <section className="panel">
