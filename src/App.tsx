@@ -3,9 +3,9 @@ import { useEffect, useMemo, useState } from 'react'
 import {
   BookOpen, Camera, CheckCircle2, GraduationCap,
   Plus, Search, Sparkles, RotateCw,
-  ChevronLeft, ChevronRight, ClipboardCheck
+  ChevronLeft, ChevronRight, ClipboardCheck, Trophy, Zap
 } from 'lucide-react'
-import { getAll, saveItem } from './storage'
+import { getAll, saveItem, getProgress } from './storage'
 import type { Book, Unit, Vocabulary } from './types'
 
 const makeId = () => crypto.randomUUID()
@@ -39,12 +39,16 @@ export default function App() {
   const [testAnswered, setTestAnswered] = useState(false)
   const [testCorrect, setTestCorrect] = useState(0)
 
+  const [xp, setXp] = useState(0)
+  const [progressLoaded, setProgressLoaded] = useState(false)
+
   useEffect(() => {
     Promise.all([
       getAll<Book>('books'),
       getAll<Unit>('units'),
-      getAll<Vocabulary>('vocabulary')
-    ]).then(([b, u, v]) => {
+      getAll<Vocabulary>('vocabulary'),
+      getProgress()
+    ]).then(([b, u, v, progress]) => {
       if (!b.length) {
         const book = { id: makeId(), name: 'Englisch – Schulbuch' }
         const unit = { id: makeId(), name: 'Unit 1', bookId: book.id }
@@ -57,8 +61,17 @@ export default function App() {
         setUnits(u)
       }
       setWords(v)
+      setXp(progress?.xp ?? 0)
+      setProgressLoaded(true)
+    }).catch(error => {
+      console.error('Fehler beim Laden:', error)
+      setProgressLoaded(true)
     })
   }, [])
+
+  const level = Math.floor(xp / 100) + 1
+  const levelXp = xp % 100
+  const progressPercent = levelXp
 
   const activeUnit = units.find(u => u.id === selectedUnit) || units[0]
 
@@ -166,7 +179,11 @@ export default function App() {
 
     if (isCorrect) {
       setTestCorrect(value => value + 1)
-      setTestFeedback('Richtig! Sehr gut!')
+      setTestFeedback('Richtig! +10 XP! Sehr gut!')
+
+      const newXp = xp + 10
+      setXp(newXp)
+      saveItem('progress', { id: 'main', xp: newXp })
     } else {
       setTestFeedback(`Noch nicht richtig. Richtig ist: ${correctAnswer}`)
 
@@ -228,6 +245,24 @@ export default function App() {
           <BookOpen size={54}/>
           <Sparkles size={20}/>
         </div>
+      </section>
+
+      <section className="panel xp-panel">
+        <div className="section-heading">
+          <div>
+            <p className="eyebrow">DEIN LERNFORTSCHRITT</p>
+            <h2><Trophy size={22}/> Level {level}</h2>
+          </div>
+          <div className="xp-total"><Zap size={18}/> {xp} XP</div>
+        </div>
+        <div className="xp-track">
+          <div className="xp-fill" style={{ width: `${progressPercent}%` }}/>
+        </div>
+        <p className="helper">
+          {progressLoaded
+            ? `${levelXp} von 100 XP bis Level ${level + 1}`
+            : 'Lade deinen Lernfortschritt...'}
+        </p>
       </section>
 
       <section className="stats">
@@ -320,42 +355,20 @@ export default function App() {
             <p className="helper">
               Karte {studyIndex + 1} von {studyQueue.length}
             </p>
-            <div
-              className="word"
-              style={{
-                minHeight: '130px',
-                display: 'flex',
-                flexDirection: 'column',
-                justifyContent: 'center',
-                alignItems: 'center',
-                gap: '14px',
-                textAlign: 'center',
-                padding: '24px'
-              }}
-            >
+            <div className="word" style={{ minHeight: '130px', display: 'flex', flexDirection: 'column', justifyContent: 'center', alignItems: 'center', gap: '14px', textAlign: 'center', padding: '24px' }}>
               <strong style={{ fontSize: '1.7rem' }}>
                 {flipped
                   ? direction === 'en-de' ? currentCard.german : currentCard.english
                   : direction === 'en-de' ? currentCard.english : currentCard.german}
               </strong>
-              <span>
-                {flipped ? 'Übersetzung' : 'Versuche, die Übersetzung zu erinnern'}
-              </span>
+              <span>{flipped ? 'Übersetzung' : 'Versuche, die Übersetzung zu erinnern'}</span>
             </div>
-            <button
-              className="primary"
-              style={{ width: '100%', marginTop: '14px' }}
-              onClick={() => setFlipped(value => !value)}
-            >
+            <button className="primary" style={{ width: '100%', marginTop: '14px' }} onClick={() => setFlipped(value => !value)}>
               <RotateCw size={18}/>
               {flipped ? 'Vorderseite anzeigen' : 'Übersetzung aufdecken'}
             </button>
             <div className="unit-row" style={{ marginTop: '14px' }}>
-              <button
-                className="unit"
-                onClick={previousCard}
-                disabled={studyIndex === 0}
-              >
+              <button className="unit" onClick={previousCard} disabled={studyIndex === 0}>
                 <ChevronLeft size={18}/> Zurück
               </button>
               <button className="primary" onClick={nextCard}>
@@ -377,48 +390,24 @@ export default function App() {
 
         {!testMode ? (
           <>
-            <p>
-              Teste dich selbst. Falsch beantwortete Wörter werden später
-              noch einmal abgefragt.
-            </p>
+            <p>Teste dich selbst. Falsch beantwortete Wörter werden später noch einmal abgefragt.</p>
             <p className="helper">Multiple Choice</p>
             <div className="unit-row">
-              <button
-                className="primary"
-                disabled={unitWords.length < 2}
-                onClick={() => startTest('choice', 'en-de')}
-              >
+              <button className="primary" disabled={unitWords.length < 2} onClick={() => startTest('choice', 'en-de')}>
                 Englisch → Deutsch
               </button>
-              <button
-                className="primary"
-                disabled={unitWords.length < 2}
-                onClick={() => startTest('choice', 'de-en')}
-              >
+              <button className="primary" disabled={unitWords.length < 2} onClick={() => startTest('choice', 'de-en')}>
                 Deutsch → Englisch
               </button>
             </div>
-            {unitWords.length < 2 && (
-              <p className="helper">
-                Für Multiple Choice brauchst du mindestens zwei Vokabeln
-                in der Auswahl.
-              </p>
-            )}
+            {unitWords.length < 2 && <p className="helper">Für Multiple Choice brauchst du mindestens zwei Vokabeln in der Auswahl.</p>}
             <div className="divider"/>
             <p className="helper">Übersetzung eintippen</p>
             <div className="unit-row">
-              <button
-                className="primary"
-                disabled={!unitWords.length}
-                onClick={() => startTest('typing', 'en-de')}
-              >
+              <button className="primary" disabled={!unitWords.length} onClick={() => startTest('typing', 'en-de')}>
                 Englisch → Deutsch
               </button>
-              <button
-                className="primary"
-                disabled={!unitWords.length}
-                onClick={() => startTest('typing', 'de-en')}
-              >
+              <button className="primary" disabled={!unitWords.length} onClick={() => startTest('typing', 'de-en')}>
                 Deutsch → Englisch
               </button>
             </div>
@@ -429,19 +418,7 @@ export default function App() {
               Frage {testIndex + 1} von {testQueue.length}
               {' · '}Richtig: {testCorrect}
             </p>
-            <div
-              className="word"
-              style={{
-                minHeight: '110px',
-                display: 'flex',
-                flexDirection: 'column',
-                justifyContent: 'center',
-                alignItems: 'center',
-                gap: '10px',
-                textAlign: 'center',
-                padding: '24px'
-              }}
-            >
+            <div className="word" style={{ minHeight: '110px', display: 'flex', flexDirection: 'column', justifyContent: 'center', alignItems: 'center', gap: '10px', textAlign: 'center', padding: '24px' }}>
               <span>{testDirection === 'en-de' ? 'Übersetze ins Deutsche' : 'Übersetze ins Englische'}</span>
               <strong style={{ fontSize: '1.7rem' }}>{question}</strong>
             </div>
@@ -472,20 +449,13 @@ export default function App() {
                   value={testAnswer}
                   onChange={event => setTestAnswer(event.target.value)}
                   onKeyDown={event => {
-                    if (event.key === 'Enter' && !testAnswered) {
-                      checkAnswer(testAnswer)
-                    }
+                    if (event.key === 'Enter' && !testAnswered) checkAnswer(testAnswer)
                   }}
                   placeholder="Übersetzung eingeben..."
                   disabled={testAnswered}
                 />
                 {!testAnswered && (
-                  <button
-                    className="primary"
-                    style={{ width: '100%', marginTop: '10px' }}
-                    disabled={!testAnswer.trim()}
-                    onClick={() => checkAnswer(testAnswer)}
-                  >
+                  <button className="primary" style={{ width: '100%', marginTop: '10px' }} disabled={!testAnswer.trim()} onClick={() => checkAnswer(testAnswer)}>
                     Antwort prüfen
                   </button>
                 )}
@@ -499,23 +469,13 @@ export default function App() {
             )}
 
             {testAnswered && (
-              <button
-                className="primary"
-                style={{ width: '100%', marginTop: '14px' }}
-                onClick={nextTestQuestion}
-              >
-                {testIndex === testQueue.length - 1
-                  ? 'Test beenden'
-                  : 'Nächste Frage'}
+              <button className="primary" style={{ width: '100%', marginTop: '14px' }} onClick={nextTestQuestion}>
+                {testIndex === testQueue.length - 1 ? 'Test beenden' : 'Nächste Frage'}
                 <ChevronRight size={18}/>
               </button>
             )}
 
-            <button
-              className="unit"
-              style={{ marginTop: '12px' }}
-              onClick={stopTest}
-            >
+            <button className="unit" style={{ marginTop: '12px' }} onClick={stopTest}>
               Test abbrechen
             </button>
           </div>
@@ -533,42 +493,23 @@ export default function App() {
           </div>
           <label>
             Englisches Wort
-            <input
-              value={english}
-              onChange={e => setEnglish(e.target.value)}
-              placeholder="z. B. holiday"
-            />
+            <input value={english} onChange={e => setEnglish(e.target.value)} placeholder="z. B. holiday"/>
           </label>
           <label>
             Deutsche Übersetzung
-            <input
-              value={german}
-              onChange={e => setGerman(e.target.value)}
-              placeholder="z. B. Urlaub"
-            />
+            <input value={german} onChange={e => setGerman(e.target.value)} placeholder="z. B. Urlaub"/>
           </label>
-          <button
-            className="primary"
-            onClick={addWord}
-            disabled={!english.trim() || !german.trim()}
-          >
+          <button className="primary" onClick={addWord} disabled={!english.trim() || !german.trim()}>
             <Plus size={18}/> Vokabel speichern
           </button>
-          {notice && (
-            <p className="success">
-              <CheckCircle2 size={16}/>{notice}
-            </p>
-          )}
+          {notice && <p className="success"><CheckCircle2 size={16}/>{notice}</p>}
         </div>
 
         <div className="panel photo-panel">
           <div className="photo-icon"><Camera size={25}/></div>
           <p className="eyebrow">SCHULBUCH-IMPORT</p>
           <h2>Vokabelseite fotografieren</h2>
-          <p>
-            Der Fotoimport mit Texterkennung wird als nächstes Modul ergänzt.
-            Erkannte Wörter können vor dem Speichern überprüft werden.
-          </p>
+          <p>Der Fotoimport mit Texterkennung wird als nächstes Modul ergänzt. Erkannte Wörter können vor dem Speichern überprüft werden.</p>
           <span className="planned">In Planung</span>
         </div>
       </section>
@@ -583,11 +524,7 @@ export default function App() {
         </div>
         <div className="search">
           <Search size={18}/>
-          <input
-            value={search}
-            onChange={e => setSearch(e.target.value)}
-            placeholder="Vokabel suchen..."
-          />
+          <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Vokabel suchen..."/>
         </div>
         {visibleWords.length ? (
           <div className="word-list">
