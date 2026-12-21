@@ -13,6 +13,45 @@ import type { Book, Unit, Vocabulary } from './types'
 
 const makeId = () => crypto.randomUUID()
 
+function groupWordsByLine<T extends {
+  bbox: { x0: number; y0: number; x1: number; y1: number }
+}>(words: T[]) {
+  const sorted = [...words].sort(
+    (a, b) =>
+      (a.bbox.y0 + a.bbox.y1) / 2 -
+      (b.bbox.y0 + b.bbox.y1) / 2
+  )
+
+  const lines: T[][] = []
+
+  for (const word of sorted) {
+    const centerY = (word.bbox.y0 + word.bbox.y1) / 2
+    const height = word.bbox.y1 - word.bbox.y0
+
+    let line = lines.find(existing => {
+      const center =
+        existing.reduce(
+          (sum, item) =>
+            sum + (item.bbox.y0 + item.bbox.y1) / 2,
+          0
+        ) / existing.length
+
+      return Math.abs(center - centerY) < height * 0.6
+    })
+
+    if (!line) {
+      line = []
+      lines.push(line)
+    }
+
+    line.push(word)
+  }
+
+  return lines.map(line =>
+    line.sort((a, b) => a.bbox.x0 - b.bbox.x0)
+  )
+}
+
 type BeforeInstallPromptEvent = Event & {
   prompt: () => Promise<void>
   userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>
