@@ -800,6 +800,13 @@ const [showImportModal, setShowImportModal] = useState(false)
               {unit.name}
             </button>
           ))}
+                    <button
+            className="unit"
+            onClick={addUnit}
+            title="Neue Unit erstellen"
+          >
+            +
+          </button>
         </div>
         <p className="helper">
           Übungen verwenden nur Wörter aus der ausgewählten Unit.
