@@ -61,6 +61,7 @@ function detectHorizontalLines(image: HTMLImageElement) {
   return detectedLines
 }
 
+
 function groupWordsByLine<T extends {
   bbox: { x0: number; y0: number; x1: number; y1: number }
 }>(words: T[]) {
@@ -76,29 +77,37 @@ function groupWordsByLine<T extends {
     const centerY = (word.bbox.y0 + word.bbox.y1) / 2
     const height = word.bbox.y1 - word.bbox.y0
 
-    let line = lines.find(existing => {
-      const center =
-        existing.reduce(
+    let bestLine: T[] | undefined
+    let bestDistance = Infinity
+
+    for (const line of lines) {
+      const lineCenter =
+        line.reduce(
           (sum, item) =>
             sum + (item.bbox.y0 + item.bbox.y1) / 2,
           0
-        ) / existing.length
+        ) / line.length
 
-      return Math.abs(center - centerY) < height * 0.6
-    })
+      const distance = Math.abs(lineCenter - centerY)
 
-    if (!line) {
-      line = []
-      lines.push(line)
+      if (distance < height * 0.8 && distance < bestDistance) {
+        bestLine = line
+        bestDistance = distance
+      }
     }
 
-    line.push(word)
+    if (bestLine) {
+      bestLine.push(word)
+    } else {
+      lines.push([word])
+    }
   }
 
   return lines.map(line =>
     line.sort((a, b) => a.bbox.x0 - b.bbox.x0)
   )
 }
+
 
 type BeforeInstallPromptEvent = Event & {
   prompt: () => Promise<void>
