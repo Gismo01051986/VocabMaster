@@ -13,6 +13,54 @@ import type { Book, Unit, Vocabulary } from './types'
 
 const makeId = () => crypto.randomUUID()
 
+function detectHorizontalLines(image: HTMLImageElement) {
+  const canvas = document.createElement('canvas')
+  const context = canvas.getContext('2d')
+
+  if (!context) return []
+
+  const width = image.naturalWidth
+  const height = image.naturalHeight
+
+  canvas.width = width
+  canvas.height = height
+
+  context.drawImage(image, 0, 0)
+
+  const imageData = context.getImageData(
+    0,
+    0,
+    width,
+    height
+  )
+
+  const pixels = imageData.data
+  const detectedLines: number[] = []
+
+  for (let y = 0; y < height; y++) {
+    let darkPixels = 0
+
+    for (let x = 0; x < width; x++) {
+      const index = (y * width + x) * 4
+
+      const brightness =
+        (pixels[index] +
+          pixels[index + 1] +
+          pixels[index + 2]) / 3
+
+      if (brightness < 130) {
+        darkPixels++
+      }
+    }
+
+    if (darkPixels > width * 0.35) {
+      detectedLines.push(y)
+    }
+  }
+
+  return detectedLines
+}
+
 function groupWordsByLine<T extends {
   bbox: { x0: number; y0: number; x1: number; y1: number }
 }>(words: T[]) {
