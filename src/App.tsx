@@ -1028,8 +1028,10 @@ const [showImportModal, setShowImportModal] = useState(false)
 
 image.src = URL.createObjectURL(file)
 
-await new Promise<void>(resolve => {
+await new Promise<void>((resolve, reject) => {
   image.onload = () => resolve()
+  image.onerror = () =>
+    reject(new Error('Das Foto konnte nicht geladen werden.'))
 })
 
           const horizontalLines = detectHorizontalLines(image)
