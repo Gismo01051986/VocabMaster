@@ -816,18 +816,27 @@ const [showImportModal, setShowImportModal] = useState(false)
             Alle Units
           </button>
           {units.map(unit => (
-            <button
-              key={unit.id}
-              className={selectedUnit === unit.id ? 'unit active' : 'unit'}
-              onClick={() => {
-                setSelectedUnit(unit.id)
-                setStudyQueue([])
-                stopTest()
-              }}
-            >
-              {unit.name}
-            </button>
-          ))}
+  <div key={unit.id} className="unit-item">
+    <button
+      className={selectedUnit === unit.id ? 'unit active' : 'unit'}
+      onClick={() => {
+        setSelectedUnit(unit.id)
+        setStudyQueue([])
+        stopTest()
+      }}
+    >
+      {unit.name}
+    </button>
+
+    <button
+      className="unit"
+      onClick={() => renameUnit(unit)}
+      title="Unit umbenennen"
+    >
+      ✏️
+    </button>
+  </div>
+))}
                     <button
             className="unit"
             onClick={addUnit}
