@@ -420,6 +420,34 @@ const [showImportModal, setShowImportModal] = useState(false)
     setNotice('Vokabel gespeichert.')
     setTimeout(() => setNotice(''), 2500)
   }
+    
+      async function addUnit() {
+    const bookId = activeUnit?.bookId || units[0]?.bookId
+
+    if (!bookId) return
+
+    const existingNumbers = units
+      .filter(unit => unit.bookId === bookId)
+      .map(unit => {
+        const match = unit.name.match(/^Unit (\d+)$/i)
+        return match ? Number(match[1]) : 0
+      })
+
+    const nextNumber = Math.max(0, ...existingNumbers) + 1
+
+    const unit = {
+      id: makeId(),
+      name: `Unit ${nextNumber}`,
+      bookId
+    }
+
+    await saveItem('units', unit)
+    setUnits(current => [...current, unit])
+    setSelectedUnit(unit.id)
+    setStudyQueue([])
+    stopTest()
+    }
+    
     function openImportModal() {
   setImportedWords([])
   setNewUnitName('')
