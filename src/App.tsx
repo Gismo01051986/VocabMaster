@@ -1063,7 +1063,7 @@ const detectedRows = rows.map(row =>
 
 console.log('Erkannte Zeilen:', detectedRows)
 
-const maxX = Math.max(...words.map(word => word.bbox.x1))
+const columnSplit = image.naturalWidth * 0.47
 
 const parsedWords: Array<{
   id: string
@@ -1076,7 +1076,7 @@ for (const row of rows) {
   const english = row
     .filter(word => {
       const x = (word.bbox.x0 + word.bbox.x1) / 2
-      return x >= maxX * 0.10 && x < maxX * 0.36
+      return x < columnSplit
     })
     .sort((a, b) => a.bbox.x0 - b.bbox.x0)
     .map(word => word.text)
@@ -1088,7 +1088,7 @@ for (const row of rows) {
   const german = row
     .filter(word => {
       const x = (word.bbox.x0 + word.bbox.x1) / 2
-      return x >= maxX * 0.36 && x < maxX * 0.63
+      return x >= columnSplit
     })
     .sort((a, b) => a.bbox.x0 - b.bbox.x0)
     .map(word => word.text)
