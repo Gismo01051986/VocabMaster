@@ -473,8 +473,10 @@ const [showImportModal, setShowImportModal] = useState(false)
     }
 
 function deleteUnit(unit: Unit) {
-  if (units.length <= 1) {
-    window.alert('Die letzte Unit kann nicht entfernt werden.')
+  const activeUnits = units.filter(item => !item.archived)
+
+  if (activeUnits.length <= 1) {
+    window.alert('Die letzte aktive Unit kann nicht entfernt werden.')
     return
   }
 
