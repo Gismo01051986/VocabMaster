@@ -1057,7 +1057,7 @@ setRecognizedText(result.data.text)
 
 // Wörter anhand ihrer vertikalen Position gruppieren
 const words = result.data.words
-  .filter(word => word.text.trim() && word.confidence >= 35)
+.filter(word => word.text.trim() && word.confidence >= 15)
   
 
 const rows = groupWordsByLine(words)
