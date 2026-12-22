@@ -1036,6 +1036,8 @@ await new Promise<void>((resolve, reject) => {
 
           const horizontalLines = detectHorizontalLines(image)
 
+          URL.revokeObjectURL(image.src)
+
 console.log('Erkannte Tabellenlinien:', horizontalLines)
           
 const result = await tesseract.recognize(file, 'eng+deu')
