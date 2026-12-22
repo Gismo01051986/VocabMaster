@@ -849,7 +849,7 @@ function deleteUnit(unit: Unit) {
           >
             Alle Units
           </button>
-          {units.map(unit => (
+          {units.filter(unit => !unit.archived).map(unit => (
   <div key={unit.id} className="unit-item">
     <button
       className={selectedUnit === unit.id ? 'unit active' : 'unit'}
