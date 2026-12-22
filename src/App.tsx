@@ -262,6 +262,7 @@ async function installApp() {
     
 const [photo, setPhoto] = useState<File | null>(null)
 const [recognizedText, setRecognizedText] = useState('')
+const [detectedLineCount, setDetectedLineCount] = useState(0)
 const [ocrLoading, setOcrLoading] = useState(false)
     const [importedWords, setImportedWords] = useState<
   Array<{
