@@ -1031,6 +1031,10 @@ image.src = URL.createObjectURL(file)
 await new Promise<void>(resolve => {
   image.onload = () => resolve()
 })
+
+          const horizontalLines = detectHorizontalLines(image)
+
+console.log('Erkannte Tabellenlinien:', horizontalLines)
           
 const result = await tesseract.recognize(file, 'eng+deu')
 
