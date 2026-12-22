@@ -447,6 +447,28 @@ const [showImportModal, setShowImportModal] = useState(false)
     setStudyQueue([])
         stopTest()
     };
+
+      async function renameUnit(unit: Unit) {
+    const newName = window.prompt(
+      'Neuer Name für diese Unit:',
+      unit.name
+    )
+
+    if (!newName?.trim()) return
+
+    const updatedUnit = {
+      ...unit,
+      name: newName.trim()
+    }
+
+    await saveItem('units', updatedUnit)
+
+    setUnits(current =>
+      current.map(item =>
+        item.id === unit.id ? updatedUnit : item
+      )
+    )
+    }
     
     function openImportModal() {
   setImportedWords([])
