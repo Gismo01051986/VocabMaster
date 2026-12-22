@@ -850,12 +850,20 @@ const [showImportModal, setShowImportModal] = useState(false)
       {unit.name}
     </button>
 
-    <button
+        <button
       className="unit"
       onClick={() => renameUnit(unit)}
       title="Unit umbenennen"
     >
       ✏️
+    </button>
+
+    <button
+      className="unit"
+      onClick={() => deleteUnit(unit)}
+      title="Unit löschen"
+    >
+      🗑️
     </button>
   </div>
 ))}
