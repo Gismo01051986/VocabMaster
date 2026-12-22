@@ -12,6 +12,7 @@ export type Unit = {
   id: string
   name: string
   bookId: string
+  archived?: boolean
 }
 
 export type Book = {
