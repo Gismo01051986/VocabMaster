@@ -1081,6 +1081,9 @@ const parsedWords: Array<{
   uncertain: boolean
 }> = []
 
+
+let pendingGerman = ''
+
 for (const row of rows) {
   const english = row
     .filter(word => {
@@ -1104,19 +1107,37 @@ for (const row of rows) {
     .join(' ')
     .trim()
 
+  if (!english && german) {
+    pendingGerman = `${pendingGerman} ${german}`.trim()
+    continue
+  }
+
   if (
     english &&
-    german &&
     !/^(topic|intro|unit)\b/i.test(english)
   ) {
-    parsedWords.push({
-      id: makeId(),
-      english,
-      german,
-      uncertain: false
-    })
+    if (pendingGerman && parsedWords.length > 0) {
+      parsedWords[parsedWords.length - 1].german +=
+        ` ${pendingGerman}`
+      pendingGerman = ''
+    }
+
+    if (german) {
+      parsedWords.push({
+        id: makeId(),
+        english,
+        german,
+        uncertain: false
+      })
+    }
   }
 }
+
+if (pendingGerman && parsedWords.length > 0) {
+  parsedWords[parsedWords.length - 1].german +=
+    ` ${pendingGerman}`
+}
+
 
 setImportedWords(parsedWords)
 setShowImportModal(true)
