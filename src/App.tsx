@@ -238,15 +238,12 @@ async function installApp() {
    }
   }
   
+  
   const [books, setBooks] = useState<Book[]>([])
   const [units, setUnits] = useState<Unit[]>([])
+  const [unitToDelete, setUnitToDelete] = useState<Unit | null>(null)
+  const [deleteConfirmed, setDeleteConfirmed] = useState(false)
   const [words, setWords] = useState<Vocabulary[]>([])
-  const [selectedUnit, setSelectedUnit] = useState('all')
-  const [english, setEnglish] = useState('')
-  const [german, setGerman] = useState('')
-  const [search, setSearch] = useState('')
-  const [notice, setNotice] = useState('')
-
   const [studyQueue, setStudyQueue] = useState<Vocabulary[]>([])
   const [studyIndex, setStudyIndex] = useState(0)
   const [flipped, setFlipped] = useState(false)
