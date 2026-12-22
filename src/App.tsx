@@ -241,6 +241,11 @@ async function installApp() {
   
   const [books, setBooks] = useState<Book[]>([])
   const [units, setUnits] = useState<Unit[]>([])
+  const [selectedUnit, setSelectedUnit] = useState('all')
+  const [search, setSearch] = useState('')
+  const [english, setEnglish] = useState('')
+  const [german, setGerman] = useState('')
+  const [notice, setNotice] = useState('')
   const [unitToDelete, setUnitToDelete] = useState<Unit | null>(null)
   const [deleteConfirmed, setDeleteConfirmed] = useState(false)
   const [words, setWords] = useState<Vocabulary[]>([])
