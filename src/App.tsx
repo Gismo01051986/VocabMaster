@@ -469,6 +469,21 @@ const [showImportModal, setShowImportModal] = useState(false)
       )
     )
     }
+
+async function deleteUnit(unit: Unit) {
+  if (units.length <= 1) {
+    window.alert('Die letzte Unit kann nicht gelöscht werden.')
+    return
+  }
+
+  const confirmed = window.confirm(
+    `Möchtest du die Unit "${unit.name}" wirklich löschen?`
+  )
+
+  if (!confirmed) return
+
+  // Weitere Löschlogik ergänzen wir im nächsten Schritt.
+}
     
     function openImportModal() {
   setImportedWords([])
