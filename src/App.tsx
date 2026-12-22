@@ -1171,6 +1171,7 @@ setShowImportModal(true)
     <div className="import-modal">
       <div className="section-heading">
         <h2>Erkannte Vokabeln</h2>
+        <p>Erkannte Tabellenlinien: {detectedLineCount}</p>
         <button
           className="unit"
           onClick={() => setShowImportModal(false)}
