@@ -467,13 +467,14 @@ const [showImportModal, setShowImportModal] = useState(false)
     )
     }
 
-async function deleteUnit(unit: Unit) {
+function deleteUnit(unit: Unit) {
   if (units.length <= 1) {
     window.alert('Die letzte Unit kann nicht entfernt werden.')
     return
   }
 
-  window.alert('Die Löschfunktion wird gerade vorbereitet.')
+  setUnitToDelete(unit)
+  setDeleteConfirmed(false)
     }
     
     function openImportModal() {
