@@ -1072,7 +1072,8 @@ const detectedRows = rows.map(row =>
 
 console.log('Erkannte Zeilen:', detectedRows)
 
-const columnSplit = image.naturalWidth * 0.47
+const englishColumnEnd = image.naturalWidth * 0.35
+const germanColumnStart = image.naturalWidth * 0.47
 
 const parsedWords: Array<{
   id: string
@@ -1088,19 +1089,21 @@ for (const row of rows) {
   const english = row
     .filter(word => {
       const x = (word.bbox.x0 + word.bbox.x1) / 2
-      return x < columnSplit
+      return x < englishColumnEnd
     })
     .sort((a, b) => a.bbox.x0 - b.bbox.x0)
     .map(word => word.text)
     .join(' ')
     .replace(/\[[^\]]*\]/g, '')
+.replace(/\[[^\]]*$/, '')
+.replace(/\|.*$/, '')
     .replace(/^p\.\s*\d+/i, '')
     .trim()
 
   const german = row
     .filter(word => {
       const x = (word.bbox.x0 + word.bbox.x1) / 2
-      return x >= columnSplit
+      return x >= germanColumnStart
     })
     .sort((a, b) => a.bbox.x0 - b.bbox.x0)
     .map(word => word.text)
