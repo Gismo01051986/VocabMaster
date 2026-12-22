@@ -1287,6 +1287,69 @@ setShowImportModal(true)
           </div>
         )}
       </section>
+      {unitToDelete && (
+  <div className="import-overlay">
+    <div className="import-modal">
+      <h2>{unitToDelete.name} ausblenden?</h2>
+
+      <p>
+        Diese Unit wird aus der Lern-Auswahl entfernt.
+        Alle gespeicherten Vokabeln bleiben erhalten.
+      </p>
+
+      <label>
+        <input
+          type="checkbox"
+          checked={deleteConfirmed}
+          onChange={e => setDeleteConfirmed(e.target.checked)}
+        />
+        Ich möchte diese Unit wirklich ausblenden.
+      </label>
+
+      <div className="unit-row">
+        <button
+          className="unit"
+          onClick={() => {
+            setUnitToDelete(null)
+            setDeleteConfirmed(false)
+          }}
+        >
+          Abbrechen
+        </button>
+
+        <button
+          className="primary"
+          disabled={!deleteConfirmed}
+          onClick={async () => {
+            const updatedUnit = {
+              ...unitToDelete,
+              archived: true
+            }
+
+            await saveItem('units', updatedUnit)
+
+            setUnits(current =>
+              current.map(item =>
+                item.id === unitToDelete.id ? updatedUnit : item
+              )
+            )
+
+            if (selectedUnit === unitToDelete.id) {
+              setSelectedUnit('all')
+              setStudyQueue([])
+              stopTest()
+            }
+
+            setUnitToDelete(null)
+            setDeleteConfirmed(false)
+          }}
+        >
+          Unit ausblenden
+        </button>
+      </div>
+    </div>
+  </div>
+)}
       {showImportModal && (
   <div className="import-overlay">
     <div className="import-modal">
@@ -1311,7 +1374,7 @@ setShowImportModal(true)
           value={importUnitId}
           onChange={e => setImportUnitId(e.target.value)}
         >
-          {units.map(unit => (
+          {units.filter(unit => !unit.archived).map(unit => (
             <option key={unit.id} value={unit.id}>
               {unit.name}
             </option>
