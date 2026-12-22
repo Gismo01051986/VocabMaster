@@ -1024,6 +1024,13 @@ const [showImportModal, setShowImportModal] = useState(false)
             throw new Error('Texterkennung konnte nicht geladen werden.')
           }
 
+          const image = new Image()
+
+image.src = URL.createObjectURL(file)
+
+await new Promise<void>(resolve => {
+  image.onload = () => resolve()
+})
           
 const result = await tesseract.recognize(file, 'eng+deu')
 
