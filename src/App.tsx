@@ -1036,6 +1036,7 @@ await new Promise<void>((resolve, reject) => {
 })
 
           const horizontalLines = detectHorizontalLines(image)
+          setDetectedLineCount(horizontalLines.length)
 
           URL.revokeObjectURL(image.src)
 
