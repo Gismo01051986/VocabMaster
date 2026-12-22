@@ -421,7 +421,7 @@ const [showImportModal, setShowImportModal] = useState(false)
     setTimeout(() => setNotice(''), 2500)
   }
     
-      async function addUnit() {
+      const addUnit = async () => {
     const bookId = activeUnit?.bookId || units[0]?.bookId
 
     if (!bookId) return
@@ -445,8 +445,8 @@ const [showImportModal, setShowImportModal] = useState(false)
     setUnits(current => [...current, unit])
     setSelectedUnit(unit.id)
     setStudyQueue([])
-    stopTest()
-    }
+        stopTest()
+    };
     
     function openImportModal() {
   setImportedWords([])
