@@ -1388,7 +1388,15 @@ setShowImportModal(true)
           value={importUnitId}
           onChange={e => setImportUnitId(e.target.value)}
         >
-          {units.filter(unit => !unit.archived).map(unit => (
+          {units
+  .filter(unit => !unit.archived)
+  .sort((a, b) =>
+    a.name.localeCompare(b.name, undefined, {
+      numeric: true,
+      sensitivity: 'base'
+    })
+  )
+  .map(unit => (
             <option key={unit.id} value={unit.id}>
               {unit.name}
             </option>
