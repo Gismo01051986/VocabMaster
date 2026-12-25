@@ -1383,6 +1383,39 @@ setShowImportModal(true)
           ))}
         </select>
       </label>
+      <div>
+  <input
+    value={manualGerman}
+    placeholder="Deutsche Vokabel"
+    onChange={e => setManualGerman(e.target.value)}
+  />
+
+  <input
+    value={manualEnglish}
+    placeholder="Fremdsprachige Vokabel"
+    onChange={e => setManualEnglish(e.target.value)}
+  />
+
+  <button
+    className="primary"
+    disabled={!manualGerman.trim() || !manualEnglish.trim()}
+    onClick={() => {
+      setImportedWords(current => [
+        ...current,
+        {
+          id: makeId(),
+          english: manualEnglish.trim(),
+          german: manualGerman.trim(),
+          uncertain: false
+        }
+      ])
+      setManualEnglish('')
+      setManualGerman('')
+    }}
+  >
+    Vokabel hinzufügen
+  </button>
+</div>
 
       {importedWords.map(word => (
         <div
