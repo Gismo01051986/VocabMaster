@@ -857,7 +857,15 @@ function deleteUnit(unit: Unit) {
           >
             Alle Units
           </button>
-          {units.filter(unit => !unit.archived).map(unit => (
+          {units
+  .filter(unit => !unit.archived)
+  .sort((a, b) =>
+    a.name.localeCompare(b.name, undefined, {
+      numeric: true,
+      sensitivity: 'base'
+    })
+  )
+  .map(unit => (
   <div key={unit.id} className="unit-item">
     <button
       className={selectedUnit === unit.id ? 'unit active' : 'unit'}
