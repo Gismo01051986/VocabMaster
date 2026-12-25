@@ -1286,7 +1286,9 @@ setShowImportModal(true)
         </div>
         {visibleWords.length ? (
           <div className="word-list">
-            {visibleWords.map(word => (
+            {[...visibleWords]
+  .sort((a, b) => a.english.localeCompare(b.english, 'en', { sensitivity: 'base' }))
+  .map(word => (
               <div className="word" key={word.id}>
                 <strong>{word.english}</strong>
                 <span>{word.german}</span>
