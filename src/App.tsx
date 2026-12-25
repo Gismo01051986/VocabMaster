@@ -431,13 +431,17 @@ const [showImportModal, setShowImportModal] = useState(false)
     if (!bookId) return
 
     const existingNumbers = units
-      .filter(unit => unit.bookId === bookId)
-      .map(unit => {
-        const match = unit.name.match(/^Unit (\d+)$/i)
-        return match ? Number(match[1]) : 0
-      })
+  .filter(unit => unit.bookId === bookId && !unit.archived)
+  .map(unit => {
+    const match = unit.name.match(/^Unit (\d+)$/i)
+    return match ? Number(match[1]) : 0
+  })
 
-    const nextNumber = Math.max(0, ...existingNumbers) + 1
+let nextNumber = 1
+
+while (existingNumbers.includes(nextNumber)) {
+  nextNumber++
+}
 
     const unit = {
       id: makeId(),
