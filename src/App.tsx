@@ -285,6 +285,8 @@ const [ocrLoading, setOcrLoading] = useState(false)
 >([])
 
 const [importUnitId, setImportUnitId] = useState('')
+const [manualEnglish, setManualEnglish] = useState('')
+const [manualGerman, setManualGerman] = useState('')
 const [newUnitName, setNewUnitName] = useState('')
 const [showImportModal, setShowImportModal] = useState(false)
   useEffect(() => {
