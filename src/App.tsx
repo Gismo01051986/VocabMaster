@@ -1369,6 +1369,50 @@ setShowImportModal(true)
           </div>
         )}
       </section>
+      {wordToEdit && (
+  <div className="import-overlay">
+    <div className="import-modal">
+      <h2>Vokabel bearbeiten</h2>
+
+      <label>
+        Englisch
+        <input
+          value={editEnglish}
+          onChange={e => setEditEnglish(e.target.value)}
+        />
+      </label>
+
+      <label>
+        Deutsch
+        <input
+          value={editGerman}
+          onChange={e => setEditGerman(e.target.value)}
+        />
+      </label>
+
+      <div className="modal-actions">
+        <button onClick={() => setWordToEdit(null)}>
+          Abbrechen
+        </button>
+
+        <button
+          className="primary"
+          onClick={saveEditedWord}
+          disabled={!editEnglish.trim() || !editGerman.trim()}
+        >
+          Speichern
+        </button>
+
+        <button
+          className="danger"
+          onClick={deleteEditedWord}
+        >
+          Löschen
+        </button>
+      </div>
+    </div>
+  </div>
+)}
       {unitToDelete && (
   <div className="import-overlay">
     <div className="import-modal">
