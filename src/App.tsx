@@ -497,6 +497,44 @@ while (existingNumbers.includes(nextNumber)) {
       )
     )
     }
+    async function saveEditedWord() {
+  if (!wordToEdit) return
+  if (!editEnglish.trim() || !editGerman.trim()) return
+
+  const updatedWord = {
+    ...wordToEdit,
+    english: editEnglish.trim(),
+    german: editGerman.trim()
+  }
+
+  await saveItem('vocabulary', updatedWord)
+
+  setWords(current =>
+    current.map(word =>
+      word.id === updatedWord.id ? updatedWord : word
+    )
+  )
+
+  setWordToEdit(null)
+}
+
+async function deleteEditedWord() {
+  if (!wordToEdit) return
+
+  const confirmed = window.confirm(
+    `Möchtest du „${wordToEdit.english} – ${wordToEdit.german}“ wirklich löschen?`
+  )
+
+  if (!confirmed) return
+
+  await removeItem('vocabulary', wordToEdit.id)
+
+  setWords(current =>
+    current.filter(word => word.id !== wordToEdit.id)
+  )
+
+  setWordToEdit(null)
+    }
 
 function deleteUnit(unit: Unit) {
   const activeUnits = units.filter(item => !item.archived)
