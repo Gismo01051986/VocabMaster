@@ -1347,10 +1347,18 @@ setShowImportModal(true)
             {[...visibleWords]
   .sort((a, b) => a.english.localeCompare(b.english, 'en', { sensitivity: 'base' }))
   .map(word => (
-              <div className="word" key={word.id}>
-                <strong>{word.english}</strong>
-                <span>{word.german}</span>
-              </div>
+              <div
+  className="word"
+  key={word.id}
+  onClick={() => {
+    setWordToEdit(word)
+    setEditEnglish(word.english)
+    setEditGerman(word.german)
+  }}
+>
+  <strong>{word.english}</strong>
+  <span>{word.german}</span>
+</div>
             ))}
           </div>
         ) : (
