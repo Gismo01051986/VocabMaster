@@ -7,7 +7,7 @@ import {
   Trophy, Zap, Star, Flame, Award, Crown, CalendarDays
 } from 'lucide-react'
 import {
-  getAll, saveItem, getProgress, getWeeklyProgress
+  getAll, saveItem, removeItem, getProgress, getWeeklyProgress
 } from './storage'
 import type { Book, Unit, Vocabulary } from './types'
 
