@@ -350,10 +350,27 @@ const [showImportModal, setShowImportModal] = useState(false)
       selectedUnit === 'all' || w.unitId === selectedUnit
     ), [words, selectedUnit])
 
-  const visibleWords = useMemo(() =>
-    unitWords.filter(w =>
-      `${w.english} ${w.german}`.toLowerCase().includes(search.toLowerCase())
-    ), [unitWords, search])
+  const visibleWords = useMemo(() => {
+  const filtered = unitWords.filter(w =>
+    `${w.english} ${w.german}`.toLowerCase().includes(search.toLowerCase())
+  )
+
+  if (selectedUnit !== 'all') {
+    return filtered
+  }
+
+  const uniqueWords = new Map<string, Vocabulary>()
+
+  for (const word of filtered) {
+    const key = `${word.english.trim().toLowerCase()}|${word.german.trim().toLowerCase()}`
+
+    if (!uniqueWords.has(key)) {
+      uniqueWords.set(key, word)
+    }
+  }
+
+  return Array.from(uniqueWords.values())
+}, [unitWords, search, selectedUnit])
 
   const achievements = achievementDefinitions.map(item => ({
     ...item,
